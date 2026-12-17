@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Trading Virtual — Riset Psikologi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0D10; --panel:#14171C; --panel-2:#191D23; --border:#262B33;
+    --text:#E7E9EC; --muted:#8B93A1; --green:#3ED598; --red:#FF6B5E; --amber:#E8A33D; --blue:#4FA8FF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .app{max-width:880px;margin:0 auto;padding:28px 20px 60px;}
+
+  .ticker-strip{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:24px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;}
+  .ticker-strip .label{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase;}
+
+  h1{font-size:20px;margin:0 0 4px;font-weight:700;letter-spacing:-0.01em;}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 24px;line-height:1.5;}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px;margin-bottom:16px;}
+
+  label{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px;font-weight:500;}
+  label:first-child{margin-top:0;}
+  input[type=text],input[type=number],select{
+    width:100%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+    padding:10px 12px;border-radius:7px;font-size:14px;font-family:'Inter',sans-serif;
+  }
+  input:focus,select:focus{outline:2px solid var(--amber);outline-offset:1px;}
+  .radio-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .radio-pill{border:1px solid var(--border);background:var(--panel-2);color:var(--text);padding:8px 14px;border-radius:20px;font-size:13px;cursor:pointer;user-select:none;}
+  .radio-pill.active{border-color:var(--amber);background:rgba(232,163,61,0.12);color:var(--amber);}
+
+  .btn{display:inline-block;border:none;border-radius:7px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+  .btn-primary{background:var(--amber);color:#1A1400;width:100%;margin-top:18px;}
+  .btn-primary:disabled{opacity:0.35;cursor:not-allowed;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);}
+  .btn-buy{background:var(--green);color:#062017;}
+  .btn-sell{background:var(--red);color:#2A0805;}
+
+  .err{color:var(--red);font-size:12px;margin-top:10px;display:none;}
+
+  .likert-item{margin-bottom:16px;}
+  .likert-text{font-size:13.5px;margin-bottom:8px;line-height:1.5;}
+  .likert-row{display:flex;gap:5px;flex-wrap:wrap;}
+  .likert-row .likert-pill{flex:1 1 18%;min-width:62px;font-size:10px;line-height:1.3;padding:8px 4px;}
+  .likert-pill{flex:1;text-align:center;border:1px solid var(--border);background:var(--panel-2);color:var(--muted);padding:8px 4px;border-radius:6px;font-size:11.5px;cursor:pointer;}
+  .likert-pill.active{border-color:var(--amber);background:rgba(232,163,61,0.12);color:var(--amber);}
+  .likert-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px;}
+
+  .er-box{background:var(--panel-2);border:1px solid var(--amber);border-radius:8px;padding:16px;margin-top:10px;font-size:13.5px;line-height:1.6;}
+  .er-tag{font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;color:var(--amber);font-weight:700;margin-bottom:8px;}
+  .check-row{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:12.5px;color:var(--muted);}
+  .check-row input{width:auto;margin-top:2px;}
+
+  .stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:520px){.stock-grid,.overview-grid{grid-template-columns:1fr;}}
+  .stock-card{position:relative;border:1px solid var(--border);background:var(--panel-2);border-radius:9px;padding:14px;cursor:pointer;transition:border-color .15s;}
+  .stock-card:hover{border-color:#3A4150;}
+  .stock-card.active{border-color:var(--amber);background:rgba(232,163,61,0.08);}
+  .stock-sector{font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;color:var(--amber);font-weight:600;}
+  .stock-name{font-size:14.5px;font-weight:700;margin-top:4px;}
+  .stock-ticker{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);}
+  .stock-desc{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;}
+  .stock-tag{font-size:11px;color:var(--text);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);}
+  .stock-price{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text);margin-top:6px;}
+  .stock-check{position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:5px;border:1px solid var(--border);background:var(--panel);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--amber);}
+  .select-count{font-size:12px;color:var(--muted);margin-bottom:12px;}
+
+  .global-bar{display:flex;justify-content:space-between;align-items:center;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+  .global-bar .gi{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;}
+  .global-bar .gv{font-size:15px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+
+  /* watchlist table */
+  .watchlist{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:12.5px;}
+  .watchlist th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--border);}
+  .watchlist td{padding:9px 8px;border-bottom:1px solid var(--border);}
+  .watchlist tr:last-child td{border-bottom:none;}
+  .watchlist tr{cursor:pointer;}
+  .watchlist tr:hover td{background:rgba(232,163,61,0.05);}
+  .watchlist .wl-name{font-weight:700;}
+  .watchlist .wl-ticker{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:11px;}
+  .watchlist td.mono{font-family:'JetBrains Mono',monospace;}
+
+  .overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .ov-card{border:1px solid var(--border);background:var(--panel-2);border-radius:9px;padding:14px;cursor:pointer;transition:border-color .15s;}
+  .ov-card:hover{border-color:#3A4150;}
+  .ov-top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .ov-name{font-size:13.5px;font-weight:700;}
+  .ov-ticker{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+  .ov-price{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;text-align:right;}
+  .ov-delta{font-size:11.5px;text-align:right;font-family:'JetBrains Mono',monospace;}
+  svg.ov-spark{width:100%;height:36px;display:block;margin:8px 0;}
+  .ov-badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
+  .badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px;text-transform:uppercase;letter-spacing:0.03em;}
+  .badge-trending{background:rgba(232,163,61,0.15);color:var(--amber);}
+  .badge-acc{background:rgba(62,213,152,0.15);color:var(--green);}
+  .badge-dist{background:rgba(255,107,94,0.15);color:var(--red);}
+  .badge-neutral{background:rgba(139,147,161,0.15);color:var(--muted);}
+  .badge-margin{background:rgba(255,107,94,0.15);color:var(--red);}
+  .ov-meta{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;}
+
+  .back-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:7px 12px;border-radius:7px;font-size:12.5px;cursor:pointer;margin-bottom:14px;}
+  .back-btn:hover{color:var(--text);border-color:var(--amber);}
+
+  .price-panel{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px;}
+  .price-head{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+  .price-big{font-size:30px;font-weight:700;}
+  .price-delta{font-size:13px;margin-top:2px;}
+  .round-badge{font-size:12px;color:var(--muted);text-align:right;}
+  .round-badge b{color:var(--text);font-family:'JetBrains Mono',monospace;}
+
+  .vol-line{font-size:12px;color:var(--muted);margin-bottom:10px;font-family:'JetBrains Mono',monospace;}
+
+  .news-box{border-radius:7px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:12px;border-left:3px solid var(--border);}
+  .news-box.positive{background:rgba(62,213,152,0.08);border-left-color:var(--green);}
+  .news-box.negative{background:rgba(255,107,94,0.08);border-left-color:var(--red);}
+  .news-tag{font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:3px;display:block;}
+  .news-box.positive .news-tag{color:var(--green);}
+  .news-box.negative .news-tag{color:var(--red);}
+
+  svg.candles{width:100%;height:150px;display:block;margin:6px 0 10px;background:var(--panel-2);border-radius:8px;border:1px solid var(--border);}
+  .chart-label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin:4px 0 2px;display:flex;justify-content:space-between;align-items:center;}
+  svg.intraday{width:100%;height:60px;display:block;margin-bottom:16px;background:var(--panel-2);border-radius:8px;border:1px solid var(--border);}
+
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--muted);}
+  .legend span{display:inline-flex;align-items:center;gap:4px;}
+  .legend i{width:10px;height:2px;display:inline-block;}
+
+  .indicator-box{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:14px;}
+  .indicator-title{font-size:12.5px;font-weight:700;margin-bottom:8px;}
+  .indicator-toggles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+  .ind-pill{display:flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--border);background:var(--panel);border-radius:6px;padding:6px 8px;cursor:pointer;}
+  .ind-pill input{width:auto;margin:0;}
+  svg.indicator-chart{width:100%;height:70px;display:block;margin:8px 0;background:var(--panel);border-radius:7px;border:1px solid var(--border);}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px;}
+  .stat{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+  .stat .v{font-size:15px;font-weight:700;margin-top:3px;}
+
+  .leverage-row{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:14px 0;}
+  .leverage-row .lr-top{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;}
+  .leverage-row select{width:auto;flex-shrink:0;}
+  .leverage-row .lr-note{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5;}
+
+  .action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;margin-top:6px;}
+  .qty-row{display:flex;gap:8px;margin-bottom:10px;}
+  .qty-row input{flex:1;}
+  .quick-pct{display:flex;gap:6px;margin-bottom:6px;}
+  .quick-pct button{flex:1;background:var(--panel-2);border:1px solid var(--border);color:var(--muted);padding:6px 0;border-radius:6px;font-size:12px;cursor:pointer;font-family:'JetBrains Mono',monospace;}
+  .quick-pct button:hover{color:var(--text);border-color:var(--amber);}
+
+  .next-day-btn{background:var(--amber);color:#1A1400;width:100%;padding:13px;border:none;border-radius:8px;font-size:14.5px;font-weight:700;cursor:pointer;margin-top:14px;}
+
+  .log{max-height:170px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;margin-top:16px;}
+  .log div{padding:3px 0;}
+  .log .g{color:var(--green);}
+  .log .r{color:var(--red);}
+  .log .tk{color:var(--text);}
+
+  .hidden{display:none;}
+
+  .thanks-box{text-align:center;padding:30px 10px;}
+  .thanks-box .big{font-size:40px;margin-bottom:10px;}
+
+  footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:30px;line-height:1.6;}
+  footer a{color:var(--muted);text-decoration:underline;cursor:pointer;}
+
+  .admin-list{max-height:220px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:12px 0;}
+  .admin-list div{padding:3px 0;border-bottom:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="ticker-strip">
+    <div class="dot"></div>
+    <div class="label">Simulasi Trading · Riset Psikologi</div>
+  </div>
+
+  <div id="view-form">
+    <h1>Sebelum mulai</h1>
+    <p class="sub">Isi data singkat berikut. Data disimpan secara anonim untuk keperluan penelitian dan tidak dibagikan ke pihak lain di luar penelitian ini.</p>
+    <div class="card">
+      <label>Nama / Inisial</label>
+      <input type="text" id="f-nama" placeholder="mis. AR">
+      <label>Usia</label>
+      <input type="number" id="f-usia" placeholder="mis. 22" min="17" max="40">
+      <label>Jenis Kelamin</label>
+      <div class="radio-row" id="f-gender">
+        <div class="radio-pill" data-val="Laki-laki">Laki-laki</div>
+        <div class="radio-pill" data-val="Perempuan">Perempuan</div>
+      </div>
+      <label>Apakah kamu punya pengalaman trading saham/kripto/forex sebelumnya?</label>
+      <div class="radio-row" id="f-exp">
+        <div class="radio-pill" data-val="Ya">Ya</div>
+        <div class="radio-pill" data-val="Tidak">Tidak</div>
+      </div>
+      <div class="check-row" style="margin-top:18px;">
+        <input type="checkbox" id="f-consent">
+        <label style="margin:0;" for="f-consent">Saya bersedia menjadi partisipan dalam penelitian ini secara sukarela, memahami bahwa data saya (isian kuesioner dan perilaku selama simulasi) dikumpulkan secara anonim untuk keperluan penelitian, dan saya dapat berhenti kapan saja.</label>
+      </div>
+      <div class="err" id="f-err">Mohon lengkapi semua isian dan centang persetujuan di atas.</div>
+      <button class="btn btn-primary" id="btn-start">Lanjut →</button>
+    </div>
+  </div>
+
+  <div id="view-alex" class="hidden">
+    <h1>Kuesioner</h1>
+    <p class="sub">Sejauh mana pernyataan berikut mencerminkan dirimu sehari-hari? Tidak ada jawaban benar atau salah.</p>
+    <div class="card" id="alex-form"></div>
+    <div class="err" id="alex-err">Mohon jawab semua pernyataan di atas.</div>
+    <button class="btn btn-primary" id="btn-alex-next">Lanjut →</button>
+  </div>
+
+  <div id="view-er" class="hidden">
+    <h1>Instruksi sebelum trading</h1>
+    <p class="sub">Bacalah instruksi berikut dengan saksama sebelum memulai simulasi.</p>
+    <div class="card">
+      <div class="er-tag" id="er-tag">INSTRUKSI</div>
+      <div class="er-box" id="er-text"></div>
+      <div class="check-row">
+        <input type="checkbox" id="er-check">
+        <label style="margin:0;" for="er-check">Saya memahami dan akan berusaha menerapkan instruksi ini selama simulasi berlangsung.</label>
+      </div>
+      <div class="err" id="er-err">Centang konfirmasi di atas untuk melanjutkan.</div>
+      <button class="btn btn-primary" id="btn-er-next">Lanjut Pilih Saham →</button>
+    </div>
+  </div>
+
+  <div id="view-stock" class="hidden">
+    <h1>Pilih saham untuk portofolio kamu</h1>
+    <p class="sub">Pilih 1–3 saham dari sektor berbeda. Kamu akan mengelola semuanya sekaligus dalam satu simulasi.</p>
+    <div class="card">
+      <div class="select-count" id="select-count">Dipilih: 0 / 3</div>
+      <div class="stock-grid" id="stock-grid"></div>
+      <div class="err" id="stock-err">Pilih minimal satu saham, maksimal tiga.</div>
+      <button class="btn btn-primary" id="btn-to-sim">Mulai Trading →</button>
+    </div>
+  </div>
+
+  <div id="view-sim" class="hidden">
+    <h1>Simulasi Trading — Portofolio</h1>
+    <p class="sub">Modal awal virtual: <b class="mono">100</b> (kas bersama). Trading limit (margin) bisa dipilih 1x–5x saat membeli — posisi bermargin wajib ditutup sebelum hari berakhir.</p>
+
+    <div class="global-bar">
+      <div><div class="gi">Hari · Sesi</div><div class="gv" id="g-round">1/10 · 1/5</div></div>
+      <div><div class="gi">Kas</div><div class="gv" id="g-cash">100.00</div></div>
+      <div><div class="gi">Total Nilai Portofolio</div><div class="gv" id="g-total">100.00</div></div>
+    </div>
+
+    <div id="sim-overview">
+      <div class="card">
+        <div class="chart-label"><span>Grafik Harga Saham Gabungan</span><span class="legend" id="combined-legend"></span></div>
+        <svg class="candles" id="combined-chart" viewBox="0 0 600 150" preserveAspectRatio="none" style="height:130px;"></svg>
+        <div class="stat" style="margin-top:10px;"><div class="k">Rata-rata Harga Saham Saat Ini</div><div class="v mono" id="avg-price" style="font-size:20px;">—</div></div>
+        <div class="chart-label" style="margin-top:16px;margin-bottom:10px;">Klik saham untuk detail &amp; analisis teknikal</div>
+        <div class="overview-grid" id="overview-grid"></div>
+      </div>
+      <button class="next-day-btn" id="btn-next-1">Lanjut Sesi Berikutnya →</button>
+    </div>
+
+    <div id="sim-detail" class="hidden">
+      <button class="back-btn" id="btn-back">← Kembali ke Ringkasan Pasar</button>
+      <div class="card">
+        <div class="price-panel">
+          <div>
+            <div class="price-head" id="stock-label">—</div>
+            <div class="price-big mono" id="cur-price">0.00</div>
+            <div class="price-delta mono" id="cur-delta">—</div>
+          </div>
+          <div class="round-badge">HARI · SESI<br><b id="round-no">1</b>/<span id="round-total">10</span> · <b id="session-no">1</b>/5</div>
+        </div>
+        <div class="vol-line" id="vol-line">Volume: —</div>
+        <div id="news-slot"></div>
+
+        <div class="chart-label"><span>Riwayat Harga (candlestick harian)</span><span class="legend" id="chart-legend"></span></div>
+        <svg class="candles" id="candles" viewBox="0 0 600 150" preserveAspectRatio="none"></svg>
+
+        <div class="chart-label">Pergerakan Intraday — Hari Ini</div>
+        <svg class="intraday" id="intraday" viewBox="0 0 600 60" preserveAspectRatio="none"></svg>
+
+        <div class="indicator-box">
+          <div class="indicator-title">Indikator Teknikal (opsional — untuk kamu yang ingin analisis lebih lanjut)</div>
+          <div class="indicator-toggles">
+            <label class="ind-pill"><input type="checkbox" data-ind="ma"> MA</label>
+            <label class="ind-pill"><input type="checkbox" data-ind="ema"> EMA</label>
+            <label class="ind-pill"><input type="checkbox" data-ind="boll"> Bollinger</label>
+            <label class="ind-pill"><input type="checkbox" data-ind="macd"> MACD</label>
+            <label class="ind-pill"><input type="checkbox" data-ind="rsi"> RSI</label>
+            <label class="ind-pill"><input type="checkbox" data-ind="vol"> Volume</label>
+          </div>
+          <div id="ind-vol-wrap" class="hidden"><div class="chart-label">Volume Harian</div><svg class="indicator-chart" id="ind-vol" viewBox="0 0 600 70" preserveAspectRatio="none"></svg></div>
+          <div id="ind-macd-wrap" class="hidden"><div class="chart-label">MACD</div><svg class="indicator-chart" id="ind-macd" viewBox="0 0 600 70" preserveAspectRatio="none"></svg></div>
+          <div id="ind-rsi-wrap" class="hidden"><div class="chart-label">RSI</div><svg class="indicator-chart" id="ind-rsi" viewBox="0 0 600 70" preserveAspectRatio="none"></svg></div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><div class="k">Saham Dimiliki</div><div class="v mono" id="s-shares">0</div></div>
+          <div class="stat"><div class="k">Harga Beli Rata²</div><div class="v mono" id="s-avgcost">—</div></div>
+          <div class="stat"><div class="k">Untung/Rugi Belum Realisasi</div><div class="v mono" id="s-unreal">0.00</div></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">Valuasi Perdagangan Hari Ini</div><div class="v mono" id="s-valuasi">—</div></div>
+          <div class="stat"><div class="k">Status Pasar</div><div class="v" id="s-accdist">—</div></div>
+          <div class="stat"><div class="k">Utang Margin</div><div class="v mono" id="s-margin">0.00</div></div>
+        </div>
+
+        <div class="leverage-row">
+          <div class="lr-top">Trading Limit:
+            <select id="leverage-select">
+              <option value="1">Tanpa Leverage (1x)</option>
+              <option value="2">2x</option>
+              <option value="3">3x</option>
+              <option value="4">4x</option>
+              <option value="5">5x</option>
+            </select>
+          </div>
+          <div class="lr-note">Contoh: modal 100, harga saham 20, trading limit 5x → bisa beli hingga 25 lembar (20 lembar dibiayai pinjaman sekuritas, modal sendiri cuma 1/5 nilai transaksi). Makin besar leverage, makin besar juga potensi untung <b>maupun rugi</b>. Posisi dengan leverage &gt;1x yang belum kamu jual akan otomatis ditutup di harga penutupan saat hari berakhir.</div>
+        </div>
+
+        <label style="margin-top:0;">Jumlah lembar (saham ini)</label>
+        <div class="qty-row"><input type="number" id="qty-input" min="0" step="1" placeholder="0"></div>
+        <div class="quick-pct">
+          <button data-pct="0.25">25%</button>
+          <button data-pct="0.5">50%</button>
+          <button data-pct="1">100%</button>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-buy" id="btn-buy">Beli</button>
+          <button class="btn btn-sell" id="btn-sell">Jual</button>
+        </div>
+        <div class="err" id="sim-err"></div>
+
+        <button class="next-day-btn" id="btn-next-2">Lanjut Sesi Berikutnya →</button>
+
+        <div class="log" id="trade-log"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-summary" class="hidden">
+    <div class="card thanks-box">
+      <div class="big">✅</div>
+      <h1 style="text-align:center;">Terima kasih telah berpartisipasi</h1>
+      <p class="sub" style="text-align:center;">Sesi simulasi kamu sudah selesai dan datanya tersimpan untuk keperluan penelitian.</p>
+      <div class="stat-grid" style="margin-top:10px;">
+        <div class="stat"><div class="k">Total Akhir Uang</div><div class="v mono" id="sum-final" style="font-size:18px;">100.00</div></div>
+        <div class="stat"><div class="k">Win Rate</div><div class="v mono" id="sum-winrate" style="font-size:18px;">—</div></div>
+      </div>
+      <p class="sub" style="text-align:center;margin-top:14px;margin-bottom:0;">Kamu boleh menutup halaman ini.</p>
+    </div>
+  </div>
+
+  <div id="view-admin" class="hidden">
+    <h1>Panel Peneliti</h1>
+    <p class="sub">Ringkasan seluruh data responden yang tersimpan.</p>
+    <div class="card">
+      <div id="admin-count" class="sub" style="margin-bottom:0;">Memuat data...</div>
+      <div class="admin-list" id="admin-list"></div>
+      <button class="btn btn-ghost" id="btn-admin-download" style="width:100%;margin-top:6px;">Unduh Semua Data (.json)</button>
+      <button class="btn btn-primary" id="btn-admin-email">Kirim ke Email Saya</button>
+      <button class="btn btn-ghost" id="btn-admin-close" style="width:100%;margin-top:10px;">Tutup Panel</button>
+    </div>
+  </div>
+
+  <footer>Data disimpan anonim untuk keperluan penelitian ini. · <a id="admin-link">Peneliti</a></footer>
+</div>
+
+<script>
+(function(){
+  const RESEARCHER_EMAIL = 'atharptr03@gmail.com';
+  const ADMIN_PASSCODE = 'admin123';
+
+  const STORE_PREFIX = 'trdsim:';
+  const LocalStore = {
+    async set(key, value){
+      try{ localStorage.setItem(STORE_PREFIX+key, value); return {key, value}; }
+      catch(e){ console.error('LocalStore.set gagal:', e); return null; }
+    },
+    async get(key){
+      const v = localStorage.getItem(STORE_PREFIX+key);
+      if(v===null) throw new Error('Key tidak ditemukan: '+key);
+      return {key, value:v};
+    },
+    async list(prefix){
+      const keys = [];
+      const full = STORE_PREFIX+(prefix||'');
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.indexOf(full)===0){ keys.push(k.substring(STORE_PREFIX.length)); }
+      }
+      return {keys};
+    }
+  };
+
+  const SECTORS = [
+    {key:'consumer-cyclical', label:'Consumer Cyclical', ticker:'LUXR', name:'Luxora Retail', desc:'Peritel gaya hidup, mengikuti siklus belanja musiman.', tag:'Siklikal · volatilitas sedang', startPrice:15, drift:0.005, vol:0.06, cycleAmp:0.04, cyclePeriod:6, wick:0.03, shockProb:0.10, shockMag:0.15, shockPosProb:0.5},
+    {key:'consumer-noncyclical', label:'Consumer Non-Cyclical', ticker:'NTRF', name:'Nutrifood Staples', desc:'Produsen kebutuhan pokok, permintaan stabil sepanjang tahun.', tag:'Defensif · volatilitas rendah', startPrice:12, drift:0.006, vol:0.02, cycleAmp:0.005, cyclePeriod:10, wick:0.015, shockProb:0.05, shockMag:0.05, shockPosProb:0.5},
+    {key:'finance', label:'Finance', ticker:'CUFN', name:'Capital Union Financial', desc:'Institusi jasa keuangan, sensitif terhadap kondisi makroekonomi.', tag:'Sedang · rawan guncangan krisis', startPrice:18, drift:0.004, vol:0.045, cycleAmp:0.01, cyclePeriod:8, wick:0.025, shockProb:0.09, shockMag:0.18, shockPosProb:0.4},
+    {key:'banking', label:'Banking', ticker:'MTRB', name:'Metro Trust Bank', desc:'Bank konvensional, bergerak relatif stabil mengikuti suku bunga.', tag:'Stabil · volatilitas rendah-sedang', startPrice:10, drift:0.003, vol:0.03, cycleAmp:0.008, cyclePeriod:8, wick:0.02, shockProb:0.06, shockMag:0.1, shockPosProb:0.5},
+    {key:'health', label:'Health', ticker:'VTLS', name:'Vitalis Healthcare', desc:'Layanan & produk kesehatan, permintaan relatif konsisten.', tag:'Defensif · sesekali lonjakan positif', startPrice:22, drift:0.008, vol:0.035, cycleAmp:0.005, cyclePeriod:12, wick:0.02, shockProb:0.07, shockMag:0.12, shockPosProb:0.7},
+    {key:'energy', label:'Energy', ticker:'PTVX', name:'Petrovex Energy', desc:'Eksplorasi & distribusi energi, mengikuti gejolak harga komoditas.', tag:'Volatilitas tinggi · siklikal', startPrice:14, drift:0.002, vol:0.07, cycleAmp:0.05, cyclePeriod:5, wick:0.04, shockProb:0.12, shockMag:0.2, shockPosProb:0.5},
+    {key:'industrial', label:'Industrial', ticker:'FRGW', name:'Forgeworks Industrial', desc:'Manufaktur alat berat, mengikuti siklus ekonomi.', tag:'Siklikal · volatilitas sedang', startPrice:16, drift:0.004, vol:0.04, cycleAmp:0.03, cyclePeriod:7, wick:0.025, shockProb:0.07, shockMag:0.12, shockPosProb:0.5},
+    {key:'technology', label:'Technology', ticker:'NXRA', name:'Nexora Tech', desc:'Perusahaan teknologi dengan pertumbuhan tinggi.', tag:'Volatilitas tinggi · tren naik, koreksi tajam', startPrice:25, drift:0.012, vol:0.08, cycleAmp:0.02, cyclePeriod:6, wick:0.045, shockProb:0.12, shockMag:0.22, shockPosProb:0.45},
+    {key:'transportation', label:'Transportation', ticker:'SKLT', name:'Skyline Transit', desc:'Jasa transportasi & logistik, sensitif harga bahan bakar.', tag:'Volatilitas tinggi · rawan guncangan eksternal', startPrice:13, drift:0.003, vol:0.065, cycleAmp:0.03, cyclePeriod:6, wick:0.035, shockProb:0.11, shockMag:0.18, shockPosProb:0.45}
+  ];
+
+  const NEWS_BANK = {
+    'consumer-cyclical': { positive:['Penjualan ritel musim liburan Luxora Retail melampaui ekspektasi analis.','Ekspansi gerai baru Luxora Retail disambut positif oleh investor.'], negative:['Minat belanja masyarakat melemah akibat tekanan inflasi.','Luxora Retail menghadapi penurunan traffic pengunjung toko fisik.'] },
+    'consumer-noncyclical': { positive:['Permintaan produk kebutuhan pokok Nutrifood Staples tetap stabil di tengah perlambatan ekonomi.','Nutrifood Staples umumkan efisiensi biaya produksi yang meningkatkan margin.'], negative:['Kenaikan harga bahan baku menekan margin laba Nutrifood Staples.','Persaingan produk sejenis meningkat di segmen consumer staples.'] },
+    'finance': { positive:['Capital Union Financial catatkan pertumbuhan penyaluran kredit yang solid.','Rasio kecukupan modal Capital Union Financial dinilai sehat oleh regulator.'], negative:['Kekhawatiran kualitas aset memicu aksi jual saham sektor keuangan.','Capital Union Financial hadapi tekanan akibat kenaikan suku bunga acuan.'] },
+    'banking': { positive:['Metro Trust Bank laporkan pertumbuhan dana pihak ketiga yang stabil.','Ekspansi layanan digital Metro Trust Bank mendapat respons positif nasabah.'], negative:['Rasio kredit bermasalah Metro Trust Bank sedikit meningkat.','Sentimen sektor perbankan tertekan isu likuiditas global.'] },
+    'health': { positive:['Vitalis Healthcare umumkan perluasan jaringan layanan kesehatan.','Permintaan layanan kesehatan Vitalis Healthcare terus meningkat.'], negative:['Vitalis Healthcare hadapi tekanan biaya operasional yang lebih tinggi.','Regulasi baru sektor kesehatan berpotensi menekan margin Vitalis Healthcare.'] },
+    'energy': { positive:['Harga komoditas energi menguat, menguntungkan kinerja Petrovex Energy.','Petrovex Energy umumkan penemuan cadangan baru yang menjanjikan.'], negative:['Harga komoditas energi anjlok akibat kelebihan pasokan global.','Petrovex Energy hadapi gangguan operasional di salah satu fasilitasnya.'] },
+    'industrial': { positive:['Permintaan alat berat dari sektor konstruksi mendorong kinerja Forgeworks Industrial.','Forgeworks Industrial menangkan kontrak proyek infrastruktur besar.'], negative:['Perlambatan sektor konstruksi menekan permintaan produk Forgeworks Industrial.','Biaya logistik yang tinggi membebani margin Forgeworks Industrial.'] },
+    'technology': { positive:['Produk terbaru Nexora Tech mendapat sambutan pasar yang sangat positif.','Nexora Tech laporkan pertumbuhan pengguna aktif yang melampaui target.'], negative:['Nexora Tech hadapi koreksi tajam usai valuasi dinilai terlalu tinggi.','Persaingan ketat di sektor teknologi menekan proyeksi pertumbuhan Nexora Tech.'] },
+    'transportation': { positive:['Volume pengiriman logistik Skyline Transit meningkat signifikan.','Skyline Transit umumkan efisiensi rute yang menekan biaya operasional.'], negative:['Kenaikan harga bahan bakar membebani biaya operasional Skyline Transit.','Gangguan rantai pasok berdampak pada jadwal operasional Skyline Transit.'] }
+  };
+
+  // Toronto Alexithymia Scale (TAS-20) — Bagby, Parker, & Taylor (1994)
+  const ALEX_ITEMS = [
+    'Saya sering bingung mengenai emosi apa yang sebenarnya sedang saya rasakan.',
+    'Saya kesulitan menemukan kata yang tepat untuk menggambarkan perasaan saya.',
+    'Saya memiliki sensasi fisik yang bahkan tidak bisa dimengerti oleh seorang dokter.',
+    'Saya mampu menggambarkan apa yang saya rasakan dengan mudah.',
+    'Saya cenderung menganalisis sebuah masalah daripada harus menceritakannya.',
+    'Ketika emosi memuncak, saya tidak tahu apakah saya sedih, ketakutan, ataukah marah.',
+    'Saya sering dibingungkan dengan sebuah sensasi yang terjadi pada tubuh saya.',
+    'Saya cenderung membiarkan hal-hal terjadi begitu saja daripada harus memahami alasan.',
+    'Saya memiliki perasaan yang benar-benar tidak dapat saya pahami.',
+    'Merasakan berbagai macam emosi adalah hal yang sangat penting.',
+    'Sulit bagi saya untuk menggambarkan apa yang saya rasakan tentang orang lain.',
+    'Orang-orang meminta saya untuk lebih mengekspresikan perasaan saya.',
+    'Saya tidak tahu apa yang sedang terjadi dalam diri saya.',
+    'Saya sering tidak mengetahui alasan mengapa saya marah.',
+    'Saya cenderung suka mendiskusikan tentang aktivitas harian orang lain daripada perasaan mereka.',
+    'Saya lebih senang menonton acara hiburan yang ringan daripada drama yang emosional.',
+    'Saya kesulitan mengungkapkan perasaan terdalam saya, bahkan pada teman dekat sekalipun.',
+    'Saya dapat merasa dekat dengan seseorang, bahkan ketika saya merasa tenang dalam keheningan.',
+    'Saya menyadari bahwa meninjau kembali perasaan saya dapat membantu menyelesaikan masalah pribadi saya.',
+    'Mencari makna tersembunyi dalam film atau drama hanya membuat saya teralihkan dari kesenangan menonton film itu sendiri.'
+  ];
+  const LIKERT_OPTIONS = ['Sangat Tidak Setuju','Tidak Setuju','Netral','Setuju','Sangat Setuju'];
+  const ALEX_REVERSE_ITEMS = [4,5,10,18,19]; // nomor butir (1-indexed) dengan skoring terbalik
+  const ALEX_DIF_ITEMS = [1,3,6,7,9,13,14];   // Difficulty Identifying Feelings
+  const ALEX_DDF_ITEMS = [2,4,11,12,17];      // Difficulty Describing Feelings
+  const ALEX_EOT_ITEMS = [5,8,10,15,16,18,19,20]; // Externally Oriented Thinking
+
+  const ER_CONDITIONS = [
+    { key:'reappraisal', tag:'REAPPRAISAL', text:'Selama simulasi berlangsung, setiap kali kamu mengalami kerugian atau melihat harga saham turun, cobalah menilai ulang situasi tersebut secara objektif dan rasional — misalnya dengan melihatnya sebagai bagian normal dari fluktuasi pasar dan proses belajar jangka panjang, bukan sebagai kegagalan pribadi.' },
+    { key:'suppression', tag:'SUPPRESSION', text:'Selama simulasi berlangsung, usahakan untuk menahan dan tidak menunjukkan reaksi emosional apa pun terhadap keuntungan maupun kerugian yang kamu alami. Tetaplah tenang secara lahiriah dan jangan biarkan perasaanmu terlihat memengaruhi caramu bersikap.' },
+    { key:'control', tag:'KONTROL', text:'Lakukan simulasi trading ini seperti biasa, sesuai insting dan pertimbanganmu sendiri. Tidak ada instruksi khusus yang perlu kamu ikuti selain mengambil keputusan jual, beli, atau tahan sebaik mungkin.' }
+  ];
+
+  const ROUNDS = 10;
+  const TICKS_PER_DAY = 25;
+  const SESSIONS_PER_DAY = 5;
+  const CHECKPOINT_IDX = [5,10,15,20,25];
+  const START_CASH = 100;
+  const MAX_STOCKS = 3;
+
+  const MA_PERIOD = 3, EMA_PERIOD = 3, BOLL_PERIOD = 3, BOLL_MULT = 2;
+  const MACD_FAST = 3, MACD_SLOW = 6, MACD_SIGNAL = 2, RSI_PERIOD = 3;
+
+  let form = { nama:'', usia:'', gender:'', exp:'' };
+  let alexAnswers = new Array(ALEX_ITEMS.length).fill(null);
+  let erCondition = null;
+  let selectedStocks = [];
+  let portfolios = {};
+  let activeStockKey = null;
+  let subView = 'overview';
+  let cash = START_CASH;
+  let round = 1;
+  let session = 1;
+  let indicatorState = { ma:false, ema:false, boll:false, macd:false, rsi:false, vol:false };
+
+  function fmt(n){ return n.toFixed(2); }
+  function round2(n){ return Math.round(n*100)/100; }
+  function fmtVol(n){ return Math.round(n).toLocaleString('id-ID'); }
+
+  function generateDay(prevClose, rnd, sector){
+    const dailyTrend = sector.drift + (sector.cycleAmp||0)*Math.sin((rnd/(sector.cyclePeriod||6))*2*Math.PI);
+    let shockToday=false, shockDir=0, shockSize=0;
+    if(Math.random() < (sector.shockProb||0)){
+      shockToday = true;
+      shockDir = Math.random() < (sector.shockPosProb!==undefined?sector.shockPosProb:0.5) ? 1 : -1;
+      shockSize = sector.shockMag*(0.5+Math.random());
+    }
+    const perTickDrift = dailyTrend/TICKS_PER_DAY;
+    const perTickVol = sector.vol/Math.sqrt(TICKS_PER_DAY);
+    const shockTickIdx = shockToday ? Math.floor(Math.random()*TICKS_PER_DAY) : -1;
+    let price = prevClose;
+    const ticks = [round2(price)];
+    for(let t=0;t<TICKS_PER_DAY;t++){
+      let change = perTickDrift + (Math.random()*2-1)*perTickVol;
+      if(t===shockTickIdx) change += shockDir*shockSize;
+      price = price*(1+change);
+      if(price<0.5) price=0.5;
+      ticks.push(round2(price));
+    }
+    const open = ticks[0], close = ticks[ticks.length-1];
+    const high = Math.max(...ticks), low = Math.min(...ticks);
+    const baseVol = 50000 + Math.random()*300000;
+    const moveMag = Math.abs((close-open)/(open||1));
+    const volMultiplier = 1 + moveMag*8 + (shockToday?1.2:0);
+    const volume = Math.round(baseVol*volMultiplier);
+
+    let news=null, newsSentiment=null;
+    const bank = NEWS_BANK[sector.key];
+    if(shockToday){
+      const pool = shockDir>0 ? bank.positive : bank.negative;
+      news = pool[Math.floor(Math.random()*pool.length)];
+      newsSentiment = shockDir>0 ? 'positive':'negative';
+    } else if(Math.random()<0.18){
+      const posOrNeg = Math.random()<0.5;
+      const pool = posOrNeg ? bank.positive : bank.negative;
+      news = pool[Math.floor(Math.random()*pool.length)];
+      newsSentiment = posOrNeg ? 'positive':'negative';
+    }
+    return { round:rnd, open:round2(open), high:round2(high), low:round2(low), close:round2(close), ticks, volume, news, newsSentiment };
+  }
+
+  // ============ TECHNICAL INDICATORS ============
+  function calcSMA(closes, period){
+    return closes.map((_,i)=> i<period-1 ? null : closes.slice(i-period+1,i+1).reduce((a,b)=>a+b,0)/period );
+  }
+  function calcEMA(closes, period){
+    const k = 2/(period+1);
+    let arr = [];
+    closes.forEach((c,i)=>{ arr.push(i===0 ? c : c*k+arr[i-1]*(1-k)); });
+    return arr;
+  }
+  function calcBollinger(closes, period, mult){
+    const sma = calcSMA(closes, period);
+    return closes.map((_,i)=>{
+      if(i<period-1) return {mid:null, upper:null, lower:null};
+      const slice = closes.slice(i-period+1,i+1);
+      const mean = sma[i];
+      const variance = slice.reduce((a,b)=>a+Math.pow(b-mean,2),0)/period;
+      const sd = Math.sqrt(variance);
+      return { mid:mean, upper:mean+mult*sd, lower:mean-mult*sd };
+    });
+  }
+  function calcMACD(closes, fast, slow, signalPeriod){
+    const emaFast = calcEMA(closes, fast);
+    const emaSlow = calcEMA(closes, slow);
+    const macdLine = closes.map((_,i)=> emaFast[i]-emaSlow[i]);
+    const signalLine = calcEMA(macdLine, signalPeriod);
+    const histogram = macdLine.map((v,i)=> v-signalLine[i]);
+    return { macdLine, signalLine, histogram };
+  }
+  function calcRSI(closes, period){
+    let rsi = [];
+    for(let i=0;i<closes.length;i++){
+      if(i<period){ rsi.push(null); continue; }
+      let gains=0, losses=0;
+      for(let j=i-period+1;j<=i;j++){
+        const diff = closes[j]-closes[j-1];
+        if(diff>0) gains+=diff; else losses+=Math.abs(diff);
+      }
+      const avgGain=gains/period, avgLoss=losses/period;
+      const rsiVal = avgLoss===0 ? 100 : 100-(100/(1+(avgGain/avgLoss)));
+      rsi.push(rsiVal);
+    }
+    return rsi;
+  }
+
+  // ============ FORM ============
+  document.querySelectorAll('#f-gender .radio-pill').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('#f-gender .radio-pill').forEach(x=>x.classList.remove('active'));
+      el.classList.add('active'); form.gender = el.dataset.val;
+    });
+  });
+  document.querySelectorAll('#f-exp .radio-pill').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('#f-exp .radio-pill').forEach(x=>x.classList.remove('active'));
+      el.classList.add('active'); form.exp = el.dataset.val;
+    });
+  });
+  document.getElementById('btn-start').addEventListener('click', ()=>{
+    form.nama = document.getElementById('f-nama').value.trim();
+    form.usia = document.getElementById('f-usia').value.trim();
+    const errEl = document.getElementById('f-err');
+    if(!form.nama || !form.usia || !form.gender || !form.exp || !document.getElementById('f-consent').checked){ errEl.style.display='block'; return; }
+    errEl.style.display='none';
+    document.getElementById('view-form').classList.add('hidden');
+    document.getElementById('view-alex').classList.remove('hidden');
+    renderAlexForm();
+  });
+
+  // ============ ALEXITHYMIA ============
+  function renderAlexForm(){
+    const container = document.getElementById('alex-form');
+    container.innerHTML = ALEX_ITEMS.map((text,i)=>(
+      '<div class="likert-item">'+
+        '<div class="likert-text">'+(i+1)+'. '+text+'</div>'+
+        '<div class="likert-row" data-idx="'+i+'">'+
+          LIKERT_OPTIONS.map((label,li)=>'<div class="likert-pill" data-val="'+(li+1)+'">'+label+'</div>').join('')+
+        '</div>'+
+      '</div>'
+    )).join('');
+    container.querySelectorAll('.likert-row').forEach(row=>{
+      const idx = parseInt(row.dataset.idx);
+      row.querySelectorAll('.likert-pill').forEach(pill=>{
+        pill.addEventListener('click', ()=>{
+          row.querySelectorAll('.likert-pill').forEach(p=>p.classList.remove('active'));
+          pill.classList.add('active');
+          alexAnswers[idx] = parseInt(pill.dataset.val);
+        });
+      });
+    });
+  }
+  document.getElementById('btn-alex-next').addEventListener('click', ()=>{
+    if(alexAnswers.some(a=>a===null)){ document.getElementById('alex-err').style.display='block'; return; }
+    document.getElementById('alex-err').style.display='none';
+    document.getElementById('view-alex').classList.add('hidden');
+    document.getElementById('view-er').classList.remove('hidden');
+    erCondition = ER_CONDITIONS[Math.floor(Math.random()*ER_CONDITIONS.length)];
+    document.getElementById('er-tag').textContent = 'INSTRUKSI · '+erCondition.tag;
+    document.getElementById('er-text').textContent = erCondition.text;
+  });
+
+  // ============ ER INSTRUCTION ============
+  document.getElementById('btn-er-next').addEventListener('click', ()=>{
+    if(!document.getElementById('er-check').checked){ document.getElementById('er-err').style.display='block'; return; }
+    document.getElementById('er-err').style.display='none';
+    document.getElementById('view-er').classList.add('hidden');
+    document.getElementById('view-stock').classList.remove('hidden');
+    renderStockGrid();
+  });
+
+  // ============ STOCK SELECT ============
+  function renderStockGrid(){
+    const grid = document.getElementById('stock-grid');
+    grid.innerHTML = SECTORS.map(s=>(
+      '<div class="stock-card" data-key="'+s.key+'">'+
+        '<div class="stock-check">✓</div>'+
+        '<div class="stock-sector">'+s.label+'</div>'+
+        '<div class="stock-name">'+s.name+'</div>'+
+        '<div class="stock-ticker">'+s.ticker+'</div>'+
+        '<div class="stock-desc">'+s.desc+'</div>'+
+        '<div class="stock-tag">'+s.tag+'</div>'+
+        '<div class="stock-price">Harga awal: '+fmt(s.startPrice)+'</div>'+
+      '</div>'
+    )).join('');
+    grid.querySelectorAll('.stock-card').forEach(card=>{
+      const chk = card.querySelector('.stock-check');
+      chk.style.display='none';
+      card.addEventListener('click', ()=>{
+        const key = card.dataset.key;
+        const idx = selectedStocks.findIndex(s=>s.key===key);
+        if(idx>=0){
+          selectedStocks.splice(idx,1);
+          card.classList.remove('active'); chk.style.display='none';
+        } else {
+          if(selectedStocks.length>=MAX_STOCKS){
+            document.getElementById('stock-err').textContent = 'Maksimal '+MAX_STOCKS+' saham dapat dipilih.';
+            document.getElementById('stock-err').style.display='block';
+            return;
+          }
+          selectedStocks.push(SECTORS.find(s=>s.key===key));
+          card.classList.add('active'); chk.style.display='flex';
+        }
+        document.getElementById('stock-err').style.display='none';
+        document.getElementById('select-count').textContent = 'Dipilih: '+selectedStocks.length+' / '+MAX_STOCKS;
+      });
+    });
+  }
+
+  document.getElementById('btn-to-sim').addEventListener('click', ()=>{
+    if(selectedStocks.length<1){
+      document.getElementById('stock-err').textContent = 'Pilih minimal satu saham, maksimal tiga.';
+      document.getElementById('stock-err').style.display='block';
+      return;
+    }
+    round=1; session=1; cash=START_CASH; portfolios={};
+    selectedStocks.forEach(sector=>{
+      portfolios[sector.key] = {
+        sector, ohlcHistory:[], pendingDay: generateDay(sector.startPrice,1,sector),
+        shares:0, avgCost:0, avgEntryRound:1, tradeLog:[], marginDebt:0, actedToday:false
+      };
+    });
+    activeStockKey = selectedStocks[0].key;
+    subView = 'overview';
+
+    document.getElementById('view-stock').classList.add('hidden');
+    document.getElementById('view-sim').classList.remove('hidden');
+    document.getElementById('round-total').textContent = ROUNDS;
+    renderAll();
+  });
+
+  // ============ HELPERS ============
+  function liveCandle(p){
+    const idx = CHECKPOINT_IDX[session-1];
+    const ticks = p.pendingDay.ticks.slice(0, idx+1);
+    return { open: ticks[0], close: ticks[ticks.length-1], high: Math.max(...ticks), low: Math.min(...ticks) };
+  }
+  function currentPrice(p){ return liveCandle(p).close; }
+
+  function getTrendingKey(){
+    if(selectedStocks.length<2) return null;
+    let maxMove=-1, trendKey=null;
+    selectedStocks.forEach(s=>{
+      const p = portfolios[s.key];
+      const lc = liveCandle(p);
+      const movePct = Math.abs((lc.close-lc.open)/(lc.open||1));
+      if(movePct>maxMove){ maxMove=movePct; trendKey=s.key; }
+    });
+    return trendKey;
+  }
+
+  function calcAccDist(p){
+    if(p.ohlcHistory.length<2) return 'neutral';
+    const n = Math.min(3, p.ohlcHistory.length);
+    const recent = p.ohlcHistory.slice(-n);
+    const priceChange = recent[recent.length-1].close - recent[0].open;
+    const volChange = recent[recent.length-1].volume - recent[0].volume;
+    if(priceChange>=0 && volChange>=0) return 'akumulasi';
+    if(priceChange<0 && volChange>=0) return 'distribusi';
+    return 'neutral';
+  }
+
+  function renderAll(){
+    document.getElementById('g-round').textContent = round+'/'+ROUNDS+' · '+session+'/'+SESSIONS_PER_DAY;
+    document.getElementById('g-cash').textContent = fmt(cash);
+    let total = cash;
+    selectedStocks.forEach(s=>{
+      const p = portfolios[s.key];
+      total += p.shares*currentPrice(p) - p.marginDebt;
+    });
+    document.getElementById('g-total').textContent = fmt(total);
+
+    if(subView==='overview'){
+      document.getElementById('sim-overview').classList.remove('hidden');
+      document.getElementById('sim-detail').classList.add('hidden');
+      renderOverview();
+    } else {
+      document.getElementById('sim-overview').classList.add('hidden');
+      document.getElementById('sim-detail').classList.remove('hidden');
+      renderDetail();
+    }
+  }
+
+  function drawMiniSpark(svg, closes){
+    const W=100,H=36,pad=3;
+    const min=Math.min(...closes), max=Math.max(...closes);
+    const range=(max-min)||1;
+    const pts = closes.map((p,i)=>{
+      const x = pad + (i/(Math.max(closes.length-1,1)))*(W-pad*2);
+      const y = H-pad - ((p-min)/range)*(H-pad*2);
+      return x+","+y;
+    }).join(' ');
+    const up = closes[closes.length-1]>=closes[0];
+    svg.setAttribute('viewBox','0 0 '+W+' '+H);
+    svg.innerHTML = '<polyline points="'+pts+'" fill="none" stroke="'+(up?'#3ED598':'#FF6B5E')+'" stroke-width="2"/>';
+  }
+
+  const SERIES_COLORS = ['#4FA8FF','#E8A33D','#C77DFF'];
+
+  function renderCombinedChart(){
+    const svg = document.getElementById('combined-chart');
+    const W=600,H=130,padTop=10,padBottom=10;
+    const slots = ROUNDS;
+    const slotWidth = W/slots;
+    let allVals = [];
+    const seriesData = selectedStocks.map((s,idx)=>{
+      const p = portfolios[s.key];
+      const list = p.ohlcHistory.concat([liveCandle(p)]);
+      const closes = list.map(c=>c.close);
+      allVals = allVals.concat(closes);
+      return { s, closes, color: SERIES_COLORS[idx%SERIES_COLORS.length] };
+    });
+    const max = Math.max(...allVals), min = Math.min(...allVals);
+    const range = (max-min)||1;
+    function y(v){ return padTop + (1-(v-min)/range)*(H-padTop-padBottom); }
+    let parts = [];
+    seriesData.forEach(sd=>{
+      const pts = sd.closes.map((v,i)=> (slotWidth*i+slotWidth/2)+","+y(v)).join(' ');
+      parts.push('<polyline points="'+pts+'" fill="none" stroke="'+sd.color+'" stroke-width="2"/>');
+    });
+    svg.innerHTML = parts.join('');
+
+    const legend = document.getElementById('combined-legend');
+    legend.innerHTML = seriesData.map(sd=>'<span><i style="background:'+sd.color+'"></i>'+sd.s.ticker+'</span>').join('');
+
+    const avgPrice = seriesData.reduce((sum,sd)=> sum+sd.closes[sd.closes.length-1],0)/seriesData.length;
+    document.getElementById('avg-price').textContent = fmt(avgPrice);
+  }
+
+  function renderOverview(){
+    renderCombinedChart();
+    const trendKey = getTrendingKey();
+    const grid = document.getElementById('overview-grid');
+    grid.innerHTML = selectedStocks.map(s=>{
+      const p = portfolios[s.key];
+      const lc = liveCandle(p);
+      const delta = lc.close-lc.open;
+      const deltaPct = lc.open ? (delta/lc.open*100):0;
+      const accdist = calcAccDist(p);
+      const valuasi = lc.close * p.pendingDay.volume;
+      let badges = '';
+      if(trendKey===s.key) badges += '<span class="badge badge-trending">🔥 Trending</span>';
+      if(accdist==='akumulasi') badges += '<span class="badge badge-acc">Akumulasi</span>';
+      else if(accdist==='distribusi') badges += '<span class="badge badge-dist">Distribusi</span>';
+      else badges += '<span class="badge badge-neutral">Netral</span>';
+      if(p.marginDebt>0) badges += '<span class="badge badge-margin">Margin Aktif</span>';
+      return '<div class="ov-card" data-key="'+s.key+'">'+
+        '<div class="ov-top"><div><div class="ov-name">'+s.name+'</div><div class="ov-ticker">'+s.ticker+' · '+s.label+'</div></div>'+
+        '<div><div class="ov-price mono">'+fmt(lc.close)+'</div><div class="ov-delta" style="color:'+(delta>=0?'#3ED598':'#FF6B5E')+'">'+(delta>=0?'+':'')+deltaPct.toFixed(1)+'%</div></div></div>'+
+        '<svg class="ov-spark"></svg>'+
+        '<div class="ov-badges">'+badges+'</div>'+
+        '<div class="ov-meta"><span>Nilai Transaksi: '+fmtVol(valuasi)+'</span><span>Margin: '+fmt(p.marginDebt)+'</span></div>'+
+      '</div>';
+    }).join('');
+    grid.querySelectorAll('.ov-card').forEach(card=>{
+      const key = card.dataset.key;
+      const p = portfolios[key];
+      const closesSoFar = p.ohlcHistory.map(d=>d.close).concat([liveCandle(p).close]);
+      drawMiniSpark(card.querySelector('.ov-spark'), closesSoFar.length>1?closesSoFar:[closesSoFar[0],closesSoFar[0]]);
+      card.addEventListener('click', ()=>{ activeStockKey=key; subView='detail'; renderAll(); });
+    });
+  }
+
+  document.getElementById('btn-back').addEventListener('click', ()=>{ subView='overview'; renderAll(); });
+
+  function polylinePts(values, slotWidth){
+    let pts = [];
+    values.forEach((v,i)=>{
+      if(v===null || v===undefined || isNaN(v)) return;
+      const x = slotWidth*i + slotWidth/2;
+      pts.push({x, v});
+    });
+    return pts;
+  }
+
+  function drawCandles(list, overlays){
+    const svg = document.getElementById('candles');
+    const W=600,H=150,padTop=12,padBottom=12;
+    const slots = ROUNDS;
+    const slotWidth = W/slots;
+    const bodyWidth = Math.max(slotWidth*0.5,3);
+    let highs = list.map(c=>c.high), lows = list.map(c=>c.low);
+    if(overlays){
+      Object.values(overlays).forEach(arr=>{
+        arr.forEach(v=>{ if(v!==null && v!==undefined && !isNaN(v)){ highs.push(v); lows.push(v); } });
+      });
+    }
+    const max = Math.max(...highs), min = Math.min(...lows);
+    const range = (max-min)||1;
+    function y(v){ return padTop + (1-(v-min)/range)*(H-padTop-padBottom); }
+    let parts=[];
+    list.forEach((c,i)=>{
+      const xCenter = slotWidth*i + slotWidth/2;
+      const up = c.close>=c.open;
+      const color = up ? '#3ED598' : '#FF6B5E';
+      const yHigh=y(c.high), yLow=y(c.low), yOpen=y(c.open), yClose=y(c.close);
+      const bodyTop=Math.min(yOpen,yClose), bodyBottom=Math.max(yOpen,yClose);
+      const bodyHeight=Math.max(bodyBottom-bodyTop,1.5);
+      parts.push('<line x1="'+xCenter+'" y1="'+yHigh+'" x2="'+xCenter+'" y2="'+yLow+'" stroke="'+color+'" stroke-width="1.3"/>');
+      parts.push('<rect x="'+(xCenter-bodyWidth/2)+'" y="'+bodyTop+'" width="'+bodyWidth+'" height="'+bodyHeight+'" fill="'+color+'"/>');
+    });
+    function overlayLine(values, color, dash){
+      const pts = polylinePts(values, slotWidth);
+      if(pts.length<2) return;
+      const str = pts.map(p=> p.x+","+y(p.v)).join(' ');
+      parts.push('<polyline points="'+str+'" fill="none" stroke="'+color+'" stroke-width="1.6" '+(dash?'stroke-dasharray="4,3"':'')+'/>');
+    }
+    if(overlays){
+      if(overlays.ma) overlayLine(overlays.ma, '#E8A33D', false);
+      if(overlays.ema) overlayLine(overlays.ema, '#4FA8FF', false);
+      if(overlays.bollUpper) overlayLine(overlays.bollUpper, '#8B93A1', true);
+      if(overlays.bollLower) overlayLine(overlays.bollLower, '#8B93A1', true);
+    }
+    svg.innerHTML = parts.join('');
+
+    const legend = document.getElementById('chart-legend');
+    let legendParts = [];
+    if(overlays && overlays.ma) legendParts.push('<span><i style="background:#E8A33D"></i>MA('+MA_PERIOD+')</span>');
+    if(overlays && overlays.ema) legendParts.push('<span><i style="background:#4FA8FF"></i>EMA('+EMA_PERIOD+')</span>');
+    if(overlays && overlays.bollUpper) legendParts.push('<span><i style="background:#8B93A1"></i>Bollinger('+BOLL_PERIOD+',2σ)</span>');
+    legend.innerHTML = legendParts.join('');
+  }
+
+  function drawIntraday(ticks, up){
+    const svg = document.getElementById('intraday');
+    const W=600,H=60,pad=6;
+    const min=Math.min(...ticks), max=Math.max(...ticks);
+    const range=(max-min)||1;
+    const pts = ticks.map((p,i)=>{
+      const x = pad + (i/(Math.max(ticks.length-1,1)))*(W-pad*2);
+      const y = H-pad - ((p-min)/range)*(H-pad*2);
+      return x+","+y;
+    }).join(' ');
+    svg.innerHTML = '<polyline points="'+pts+'" fill="none" stroke="'+(up?'#3ED598':'#FF6B5E')+'" stroke-width="2"/>';
+  }
+
+  function drawVolumeChart(list){
+    const svg = document.getElementById('ind-vol');
+    const W=600,H=70,padTop=8,padBottom=8;
+    const slots = ROUNDS;
+    const slotWidth = W/slots;
+    const barWidth = Math.max(slotWidth*0.55,3);
+    const vols = list.map(c=>c.volume||0);
+    const max = Math.max(...vols)||1;
+    let parts=[];
+    list.forEach((c,i)=>{
+      const xCenter = slotWidth*i + slotWidth/2;
+      const h = ((c.volume||0)/max)*(H-padTop-padBottom);
+      const up = c.close>=c.open;
+      parts.push('<rect x="'+(xCenter-barWidth/2)+'" y="'+(H-padBottom-h)+'" width="'+barWidth+'" height="'+h+'" fill="'+(up?'#3ED598':'#FF6B5E')+'" opacity="0.75"/>');
+    });
+    svg.innerHTML = parts.join('');
+  }
+
+  function drawMACDChart(macdData){
+    const svg = document.getElementById('ind-macd');
+    const W=600,H=70,padTop=8,padBottom=8;
+    const slots = ROUNDS;
+    const slotWidth = W/slots;
+    const barWidth = Math.max(slotWidth*0.5,3);
+    const allVals = macdData.macdLine.concat(macdData.signalLine).concat(macdData.histogram).filter(v=>v!==null && !isNaN(v));
+    const max = Math.max(...allVals, 0.0001), min = Math.min(...allVals, -0.0001);
+    const range = (max-min)||1;
+    function y(v){ return padTop + (1-(v-min)/range)*(H-padTop-padBottom); }
+    const zeroY = y(0);
+    let parts = ['<line x1="0" y1="'+zeroY+'" x2="'+W+'" y2="'+zeroY+'" stroke="#262B33" stroke-width="1"/>'];
+    macdData.histogram.forEach((v,i)=>{
+      if(v===null||isNaN(v)) return;
+      const xCenter = slotWidth*i + slotWidth/2;
+      const yv = y(v);
+      const top = Math.min(yv, zeroY), h = Math.max(Math.abs(yv-zeroY),1);
+      parts.push('<rect x="'+(xCenter-barWidth/2)+'" y="'+top+'" width="'+barWidth+'" height="'+h+'" fill="'+(v>=0?'#3ED598':'#FF6B5E')+'" opacity="0.6"/>');
+    });
+    function line(values, color){
+      const pts = polylinePts(values, slotWidth);
+      if(pts.length<2) return;
+      parts.push('<polyline points="'+pts.map(p=>p.x+","+y(p.v)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="1.5"/>');
+    }
+    line(macdData.macdLine, '#4FA8FF');
+    line(macdData.signalLine, '#E8A33D');
+    svg.innerHTML = parts.join('');
+  }
+
+  function drawRSIChart(rsiValues){
+    const svg = document.getElementById('ind-rsi');
+    const W=600,H=70,padTop=8,padBottom=8;
+    const slots = ROUNDS;
+    const slotWidth = W/slots;
+    function y(v){ return padTop + (1-(v/100))*(H-padTop-padBottom); }
+    let parts = [
+      '<line x1="0" y1="'+y(70)+'" x2="'+W+'" y2="'+y(70)+'" stroke="#FF6B5E" stroke-width="1" stroke-dasharray="4,3"/>',
+      '<line x1="0" y1="'+y(30)+'" x2="'+W+'" y2="'+y(30)+'" stroke="#3ED598" stroke-width="1" stroke-dasharray="4,3"/>'
+    ];
+    const pts = polylinePts(rsiValues, slotWidth);
+    if(pts.length>=2){
+      parts.push('<polyline points="'+pts.map(p=>p.x+","+y(p.v)).join(' ')+'" fill="none" stroke="#4FA8FF" stroke-width="1.8"/>');
+    }
+    svg.innerHTML = parts.join('');
+  }
+
+  function renderDetail(){
+    const p = portfolios[activeStockKey];
+    const sector = p.sector;
+    const lc = liveCandle(p);
+    const idx = CHECKPOINT_IDX[session-1];
+    const ticksSoFar = p.pendingDay.ticks.slice(0, idx+1);
+    const fullList = p.ohlcHistory.concat([lc]);
+    const closes = fullList.map(c=>c.close);
+
+    document.getElementById('stock-label').textContent = sector.name+' ('+sector.ticker+') · '+sector.label;
+    document.getElementById('cur-price').textContent = fmt(lc.close);
+    document.getElementById('round-no').textContent = round;
+    document.getElementById('session-no').textContent = session;
+
+    const delta = lc.close-lc.open;
+    const deltaPct = lc.open ? (delta/lc.open*100):0;
+    const deltaEl = document.getElementById('cur-delta');
+    deltaEl.textContent = (delta>=0?'+':'')+fmt(delta)+' ('+(delta>=0?'+':'')+deltaPct.toFixed(1)+'%)';
+    deltaEl.style.color = delta>=0 ? '#3ED598' : '#FF6B5E';
+
+    document.getElementById('vol-line').textContent = 'Volume hari ini: '+fmtVol(p.pendingDay.volume)+' lembar';
+
+    const newsSlot = document.getElementById('news-slot');
+    if(p.pendingDay.news){
+      newsSlot.innerHTML = '<div class="news-box '+p.pendingDay.newsSentiment+'"><span class="news-tag">'+(p.pendingDay.newsSentiment==='positive'?'Berita Positif':'Berita Negatif')+'</span>'+p.pendingDay.news+'</div>';
+    } else { newsSlot.innerHTML=''; }
+
+    // build overlays based on toggles
+    let overlays = {};
+    if(indicatorState.ma) overlays.ma = calcSMA(closes, MA_PERIOD);
+    if(indicatorState.ema) overlays.ema = calcEMA(closes, EMA_PERIOD);
+    if(indicatorState.boll){
+      const boll = calcBollinger(closes, BOLL_PERIOD, BOLL_MULT);
+      overlays.bollUpper = boll.map(b=>b.upper);
+      overlays.bollLower = boll.map(b=>b.lower);
+    }
+    drawCandles(fullList, overlays);
+    drawIntraday(ticksSoFar, delta>=0);
+
+    document.getElementById('ind-vol-wrap').classList.toggle('hidden', !indicatorState.vol);
+    if(indicatorState.vol) drawVolumeChart(fullList);
+    document.getElementById('ind-macd-wrap').classList.toggle('hidden', !indicatorState.macd);
+    if(indicatorState.macd) drawMACDChart(calcMACD(closes, MACD_FAST, MACD_SLOW, MACD_SIGNAL));
+    document.getElementById('ind-rsi-wrap').classList.toggle('hidden', !indicatorState.rsi);
+    if(indicatorState.rsi) drawRSIChart(calcRSI(closes, RSI_PERIOD));
+
+    document.getElementById('s-shares').textContent = p.shares;
+    document.getElementById('s-avgcost').textContent = p.shares>0 ? fmt(p.avgCost) : '—';
+    const unreal = p.shares>0 ? (lc.close-p.avgCost)*p.shares : 0;
+    const unrealEl = document.getElementById('s-unreal');
+    unrealEl.textContent = (unreal>=0?'+':'')+fmt(unreal);
+    unrealEl.style.color = unreal>0 ? 'var(--green)' : (unreal<0 ? 'var(--red)' : 'var(--text)');
+
+    document.getElementById('s-valuasi').textContent = fmtVol(lc.close*p.pendingDay.volume);
+    const accdist = calcAccDist(p);
+    const accEl = document.getElementById('s-accdist');
+    accEl.textContent = accdist==='akumulasi' ? 'Akumulasi' : (accdist==='distribusi' ? 'Distribusi' : 'Netral');
+    accEl.style.color = accdist==='akumulasi' ? 'var(--green)' : (accdist==='distribusi' ? 'var(--red)' : 'var(--text)');
+
+    document.getElementById('s-margin').textContent = fmt(p.marginDebt);
+    document.getElementById('leverage-select').value = '1';
+
+    renderLog();
+    document.getElementById('sim-err').style.display='none';
+    document.getElementById('qty-input').value='';
+
+    const nextLabel = session<SESSIONS_PER_DAY ? 'Lanjut Sesi Berikutnya ('+(session+1)+'/5) →' : 'Tutup Hari & Lanjut ke Hari Berikutnya →';
+    document.getElementById('btn-next-2').textContent = nextLabel;
+    document.getElementById('btn-next-1').textContent = nextLabel;
+  }
+
+  document.querySelectorAll('.ind-pill input[data-ind]').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      indicatorState[cb.dataset.ind] = cb.checked;
+      renderDetail();
+    });
+  });
+
+  function renderLog(){
+    const logEl = document.getElementById('trade-log');
+    let all = [];
+    selectedStocks.forEach(s=>{
+      portfolios[s.key].tradeLog.forEach(t=> all.push(Object.assign({ticker:s.ticker}, t)) );
+    });
+    all.sort((a,b)=> b.round-a.round);
+    logEl.innerHTML = all.map(t=>{
+      let cls = t.type==='SELL' ? (t.pnl>=0?'g':'r') : '';
+      let extra = t.type==='SELL' ? (' · PnL '+(t.pnl>=0?'+':'')+fmt(t.pnl)+(t.auto?' (auto tutup margin)':'')) : '';
+      let levTag = t.leverage && t.leverage>1 ? ' [lev '+t.leverage+'x]' : '';
+      return '<div class="'+cls+'">H'+t.round+' · <span class="tk">'+t.ticker+'</span> · '+t.type+' '+t.qty+' lbr @ '+fmt(t.price)+levTag+extra+'</div>';
+    }).join('');
+  }
+
+  function showErr(msg){ const e=document.getElementById('sim-err'); e.textContent=msg; e.style.display='block'; }
+
+  document.querySelectorAll('.quick-pct button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const pct = parseFloat(btn.dataset.pct);
+      const p = portfolios[activeStockKey];
+      const price = currentPrice(p);
+      const lev = parseInt(document.getElementById('leverage-select').value)||1;
+      const buyingPower = cash*lev;
+      const maxByCash = Math.floor(buyingPower/price);
+      const maxByShares = p.shares;
+      const qtyBuy = Math.floor(maxByCash*pct);
+      const qtySell = Math.floor(maxByShares*pct);
+      document.getElementById('qty-input').value = Math.max(qtyBuy,qtySell)>0 ? (qtyBuy>=qtySell?qtyBuy:qtySell) : 0;
+    });
+  });
+
+  document.getElementById('btn-buy').addEventListener('click', ()=>{
+    const p = portfolios[activeStockKey];
+    const qty = parseInt(document.getElementById('qty-input').value)||0;
+    const price = currentPrice(p);
+    const lev = parseInt(document.getElementById('leverage-select').value)||1;
+    const useLev = lev>1;
+    if(qty<=0){ showErr('Masukkan jumlah lembar yang valid.'); return; }
+    const cost = qty*price;
+    const ownCashNeeded = useLev ? cost/lev : cost;
+    if(ownCashNeeded>cash+1e-9){ showErr('Kas tidak cukup untuk membeli sejumlah itu'+(useLev?' (meski dengan trading limit '+lev+'x).':'.')); return; }
+    const newQty = p.shares+qty;
+    p.avgCost = newQty>0 ? ((p.shares*p.avgCost)+(qty*price))/newQty : 0;
+    p.avgEntryRound = newQty>0 ? ((p.shares*p.avgEntryRound)+(qty*round))/newQty : round;
+    p.shares = newQty;
+    cash -= ownCashNeeded;
+    if(useLev) p.marginDebt += (cost-ownCashNeeded);
+    p.tradeLog.push({round, type:'BUY', price, qty, leverage:lev});
+    p.actedToday = true;
+    renderAll();
+  });
+
+  document.getElementById('btn-sell').addEventListener('click', ()=>{
+    const p = portfolios[activeStockKey];
+    const qty = parseInt(document.getElementById('qty-input').value)||0;
+    const price = currentPrice(p);
+    if(qty<=0){ showErr('Masukkan jumlah lembar yang valid.'); return; }
+    if(qty>p.shares){ showErr('Jumlah saham yang dijual melebihi kepemilikan.'); return; }
+    const pnl = (price-p.avgCost)*qty;
+    const holdDuration = round-p.avgEntryRound;
+    const fractionSold = qty/p.shares;
+    const debtRepaid = p.marginDebt*fractionSold;
+    p.marginDebt -= debtRepaid;
+    p.shares -= qty;
+    cash += (qty*price)-debtRepaid;
+    p.tradeLog.push({round, type:'SELL', price, qty, pnl, holdDuration});
+    p.actedToday = true;
+    renderAll();
+  });
+
+  function goToNextSessionOrDay(){
+    if(session < SESSIONS_PER_DAY){
+      session++;
+      renderAll();
+      return;
+    }
+    selectedStocks.forEach(s=>{
+      const p = portfolios[s.key];
+      const closePrice = p.pendingDay.close;
+      if(p.marginDebt>0 && p.shares>0){
+        const pnl = (closePrice-p.avgCost)*p.shares;
+        const holdDuration = round-p.avgEntryRound;
+        cash += (p.shares*closePrice)-p.marginDebt;
+        p.tradeLog.push({round, type:'SELL', price:closePrice, qty:p.shares, pnl, holdDuration, auto:true});
+        p.shares = 0; p.marginDebt = 0;
+      }
+      p.ohlcHistory.push(p.pendingDay);
+      if(!p.actedToday){
+        p.tradeLog.push({round, type:'HOLD', price:closePrice, qty:0});
+      }
+      p.actedToday = false;
+    });
+    if(round>=ROUNDS){ finishSimulation(); return; }
+    round++; session=1;
+    selectedStocks.forEach(s=>{
+      const p = portfolios[s.key];
+      const lastClose = p.ohlcHistory[p.ohlcHistory.length-1].close;
+      p.pendingDay = generateDay(lastClose, round, s);
+    });
+    renderAll();
+  }
+  document.getElementById('btn-next-1').addEventListener('click', goToNextSessionOrDay);
+  document.getElementById('btn-next-2').addEventListener('click', goToNextSessionOrDay);
+
+  function finishSimulation(){
+    selectedStocks.forEach(s=>{
+      const p = portfolios[s.key];
+      if(p.shares>0){
+        const lastClose = p.ohlcHistory[p.ohlcHistory.length-1].close;
+        const pnl = (lastClose-p.avgCost)*p.shares;
+        const holdDuration = round-p.avgEntryRound;
+        p.tradeLog.push({round, type:'SELL', price:lastClose, qty:p.shares, pnl, holdDuration, auto:true});
+        cash += (p.shares*lastClose)-p.marginDebt;
+        p.shares = 0; p.marginDebt = 0;
+      }
+    });
+
+    document.getElementById('view-sim').classList.add('hidden');
+    document.getElementById('view-summary').classList.remove('hidden');
+
+    const finalValue = cash;
+    const ret = ((finalValue-START_CASH)/START_CASH)*100;
+
+    let totalSells=0, totalWins=0;
+    selectedStocks.forEach(s=>{
+      const p = portfolios[s.key];
+      const sells = p.tradeLog.filter(t=>t.type==='SELL');
+      totalSells += sells.length;
+      totalWins += sells.filter(t=>t.pnl>=0).length;
+    });
+    const winRate = totalSells>0 ? (totalWins/totalSells*100) : null;
+
+    document.getElementById('sum-final').textContent = fmt(finalValue)+' ('+(ret>=0?'+':'')+ret.toFixed(1)+'%)';
+    document.getElementById('sum-winrate').textContent = winRate!==null ? winRate.toFixed(0)+'% ('+totalWins+'/'+totalSells+')' : 'Tidak ada transaksi jual';
+
+    saveSession(finalValue, ret);
+  }
+
+  const sessionId = 'session:'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+
+  // Menghitung indikator loss-chasing & disposition effect dari seluruh riwayat transaksi responden.
+  function computeIndicators(){
+    let totalBuys=0, totalSells=0, totalWins=0, leveragedTrades=0;
+    let holdWinSum=0, holdWinCount=0, holdLossSum=0, holdLossCount=0;
+    let postLossBuyQtys=[], postWinBuyQtys=[];
+    selectedStocks.forEach(s=>{
+      const log = portfolios[s.key].tradeLog;
+      for(let i=0;i<log.length;i++){
+        const t = log[i];
+        if(t.type==='BUY'){
+          totalBuys++;
+          if(t.leverage && t.leverage>1) leveragedTrades++;
+        }
+        if(t.type==='SELL'){
+          totalSells++;
+          if(t.pnl>=0){ totalWins++; holdWinSum+=t.holdDuration; holdWinCount++; }
+          else { holdLossSum+=t.holdDuration; holdLossCount++; }
+          for(let j=i+1;j<log.length;j++){
+            if(log[j].type==='BUY'){
+              if(t.pnl>=0) postWinBuyQtys.push(log[j].qty); else postLossBuyQtys.push(log[j].qty);
+              break;
+            }
+            if(log[j].type==='SELL') break;
+          }
+        }
+      }
+    });
+    const avgHoldWin = holdWinCount ? holdWinSum/holdWinCount : null;
+    const avgHoldLoss = holdLossCount ? holdLossSum/holdLossCount : null;
+    const dispositionRatio = (avgHoldWin && avgHoldLoss) ? (avgHoldLoss/avgHoldWin) : null;
+    const avgPostLossBuyQty = postLossBuyQtys.length ? postLossBuyQtys.reduce((a,b)=>a+b,0)/postLossBuyQtys.length : null;
+    const avgPostWinBuyQty = postWinBuyQtys.length ? postWinBuyQtys.reduce((a,b)=>a+b,0)/postWinBuyQtys.length : null;
+    const lossChasingRatio = (avgPostLossBuyQty && avgPostWinBuyQty) ? (avgPostLossBuyQty/avgPostWinBuyQty) : null;
+    return {
+      totalBuys, totalSells, totalWins,
+      winRatePct: totalSells ? Math.round(totalWins/totalSells*1000)/10 : null,
+      leveragedTrades,
+      avgHoldWinDays: avgHoldWin!==null ? Math.round(avgHoldWin*10)/10 : null,
+      avgHoldLossDays: avgHoldLoss!==null ? Math.round(avgHoldLoss*10)/10 : null,
+      dispositionRatio: dispositionRatio!==null ? Math.round(dispositionRatio*100)/100 : null,
+      avgPostLossBuyQty: avgPostLossBuyQty!==null ? Math.round(avgPostLossBuyQty*10)/10 : null,
+      avgPostWinBuyQty: avgPostWinBuyQty!==null ? Math.round(avgPostWinBuyQty*10)/10 : null,
+      lossChasingRatio: lossChasingRatio!==null ? Math.round(lossChasingRatio*100)/100 : null
+    };
+  }
+
+  async function saveSession(finalValue, ret){
+    // Skoring TAS-20: butir 4,5,10,18,19 dibalik (6 - nilai mentah), lalu dijumlahkan.
+    const alexScored = alexAnswers.map((v,i)=> ALEX_REVERSE_ITEMS.indexOf(i+1)>=0 ? (6-v) : v);
+    const sumItems = (list)=> list.reduce((a,n)=> a+alexScored[n-1], 0);
+    const alexTotal = alexScored.reduce((a,b)=>a+b,0);
+    const alexDIF = sumItems(ALEX_DIF_ITEMS);
+    const alexDDF = sumItems(ALEX_DDF_ITEMS);
+    const alexEOT = sumItems(ALEX_EOT_ITEMS);
+    const portfolioData = {};
+    selectedStocks.forEach(s=>{
+      const p = portfolios[s.key];
+      portfolioData[s.key] = { sector: s.label, ticker:s.ticker, ohlcHistory:p.ohlcHistory, tradeLog:p.tradeLog };
+    });
+    const payload = {
+      form,
+      alexithymia: { itemsRaw: alexAnswers, itemsScored: alexScored, totalScore: alexTotal, dif: alexDIF, ddf: alexDDF, eot: alexEOT },
+      erCondition: erCondition ? erCondition.key : null,
+      selectedStocks: selectedStocks.map(s=>s.key),
+      portfolios: portfolioData,
+      indicators: computeIndicators(),
+      finalValue, returnPct: ret,
+      timestamp: new Date().toISOString()
+    };
+    try{ await LocalStore.set(sessionId, JSON.stringify(payload)); }
+    catch(e){ console.error('Gagal menyimpan sesi:', e); }
+    submitToSheet(payload);
+  }
+
+  // Kirim data ke Google Sheet kamu sendiri (lihat panduan setup).
+  const SHEET_WEBAPP_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+
+  function submitToSheet(payload){
+    if(!SHEET_WEBAPP_URL || SHEET_WEBAPP_URL.indexOf('PASTE_')===0) return;
+    try{
+      fetch(SHEET_WEBAPP_URL, {
+        method:'POST',
+        mode:'no-cors',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify(payload)
+      }).catch(e=>console.error('Gagal mengirim ke Google Sheet (mungkin sedang offline):', e));
+    }catch(e){ console.error('Gagal mengirim ke Google Sheet:', e); }
+  }
+
+  // ============ ADMIN PANEL ============
+  document.getElementById('admin-link').addEventListener('click', async ()=>{
+    const code = window.prompt('Masukkan kode akses peneliti:');
+    if(code !== ADMIN_PASSCODE){ if(code!==null) alert('Kode salah.'); return; }
+    document.querySelectorAll('.app > div').forEach(el=>{ if(el.id && el.id!=='view-admin') el.classList.add('hidden'); });
+    document.getElementById('view-admin').classList.remove('hidden');
+    await loadAdminData();
+  });
+
+  document.getElementById('btn-admin-close').addEventListener('click', ()=>{
+    document.getElementById('view-admin').classList.add('hidden');
+    document.getElementById('view-form').classList.remove('hidden');
+  });
+
+  let __allSessionsCache = [];
+
+  async function loadAdminData(){
+    const listEl = document.getElementById('admin-list');
+    const countEl = document.getElementById('admin-count');
+    listEl.innerHTML = '';
+    countEl.textContent = 'Memuat data...';
+    try{
+      const listRes = await LocalStore.list('session:');
+      const keys = (listRes && listRes.keys) ? listRes.keys : [];
+      __allSessionsCache = [];
+      for(const key of keys){
+        try{
+          const res = await LocalStore.get(key);
+          if(res && res.value){ __allSessionsCache.push(JSON.parse(res.value)); }
+        }catch(e){ /* skip unreadable key */ }
+      }
+      countEl.textContent = 'Total responden tersimpan (di browser ini): '+__allSessionsCache.length;
+      listEl.innerHTML = __allSessionsCache.map(d=>{
+        const nama = (d.form && d.form.nama) ? d.form.nama : '—';
+        const ret = typeof d.returnPct === 'number' ? d.returnPct.toFixed(1)+'%' : '—';
+        return '<div>'+nama+' · ER: '+(d.erCondition||'—')+' · Alex: '+(d.alexithymia?d.alexithymia.totalScore:'—')+' · Return: '+ret+'</div>';
+      }).join('') || '<div>Belum ada data responden.</div>';
+    }catch(e){
+      countEl.textContent = 'Gagal memuat data.';
+      console.error(e);
+    }
+  }
+
+  document.getElementById('btn-admin-download').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(__allSessionsCache,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'semua-data-responden.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('btn-admin-email').addEventListener('click', ()=>{
+    const subject = encodeURIComponent('Data Simulasi Trading — '+__allSessionsCache.length+' Responden');
+    const body = encodeURIComponent(
+      'Halo,\n\nData simulasi trading dari '+__allSessionsCache.length+' responden sudah siap.\n'+
+      'Silakan lampirkan file "semua-data-responden.json" yang baru saja diunduh ke email ini sebelum mengirim (mailto tidak bisa melampirkan file secara otomatis).\n\nTerima kasih.'
+    );
+    window.location.href = 'mailto:'+RESEARCHER_EMAIL+'?subject='+subject+'&body='+body;
+  });
+
+})();
+</script>
+</body>
+</html>
