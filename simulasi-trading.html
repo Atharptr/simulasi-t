@@ -1244,6 +1244,7 @@
       portfolioData[s.key] = { sector: s.label, ticker:s.ticker, ohlcHistory:p.ohlcHistory, tradeLog:p.tradeLog };
     });
     const payload = {
+      sessionId,
       form,
       alexithymia: { itemsRaw: alexAnswers, itemsScored: alexScored, totalScore: alexTotal, dif: alexDIF, ddf: alexDDF, eot: alexEOT },
       erCondition: erCondition ? erCondition.key : null,
@@ -1259,7 +1260,9 @@
   }
 
   // Kirim data ke Google Sheet kamu sendiri (lihat panduan setup).
-  const SHEET_WEBAPP_URL = 'PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE';
+  const SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbx1rlZbBo_-xShwpC55Q31-ib_TgHw6S_MxT_nG3LEnma5JGy9l4MtaVvMZYuGq9rVa/exec';
+  // Kunci sederhana: harus sama persis dengan SECRET_TOKEN di Apps Script (ganti dengan teks acak buatanmu).
+  const SHEET_TOKEN = 'GANTI_DENGAN_KUNCI_RAHASIAMU';
 
   function submitToSheet(payload){
     if(!SHEET_WEBAPP_URL || SHEET_WEBAPP_URL.indexOf('PASTE_')===0) return;
@@ -1268,7 +1271,7 @@
         method:'POST',
         mode:'no-cors',
         headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify(payload)
+        body: JSON.stringify(Object.assign({token: SHEET_TOKEN}, payload))
       }).catch(e=>console.error('Gagal mengirim ke Google Sheet (mungkin sedang offline):', e));
     }catch(e){ console.error('Gagal mengirim ke Google Sheet:', e); }
   }
